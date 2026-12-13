@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Riderr brand tokens (same values as riderrr_frontend/app/globals.css). */
+:root {
+  --brand-canvas: #ffffff;
+  --brand-canvas-soft: #f6f5f4;
+  --brand-surface: #ffffff;
+  --brand-ink: #000000;
+  --brand-ink-secondary: #31302e;
+  --brand-ink-muted: #615d59;
+  --brand-ink-faint: #a39e98;
+  --brand-hairline: #e6e6e6;
+  --brand-primary: #1e5fd8;
+  --brand-primary-active: #1a4fb8;
+  --brand-secondary: #0f2454;
+  --brand-secondary-soft: #163872;
+  --brand-shadow-soft: 0 1px 2px rgba(15, 15, 15, 0.04), 0 1px 1px rgba(15, 15, 15, 0.02);
+  --brand-shadow-elevated: 0 12px 32px rgba(15, 15, 15, 0.12), 0 2px 6px rgba(15, 15, 15, 0.06);
+}
+
+@theme inline {
+  --color-brand-canvas: var(--brand-canvas);
+  --color-brand-canvas-soft: var(--brand-canvas-soft);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-secondary: var(--brand-ink-secondary);
+  --color-brand-ink-muted: var(--brand-ink-muted);
+  --color-brand-ink-faint: var(--brand-ink-faint);
+  --color-brand-hairline: var(--brand-hairline);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-active: var(--brand-primary-active);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-secondary-soft: var(--brand-secondary-soft);
+  --font-sans: var(--font-inter), Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --shadow-soft: var(--brand-shadow-soft);
+  --shadow-elevated: var(--brand-shadow-elevated);
+}
+
+body {
+  background: var(--brand-canvas-soft);
+  color: var(--brand-ink);
+}
+
+/* Google Places dropdown above our dialogs. */
+.pac-container {
+  z-index: 10000;
+}
