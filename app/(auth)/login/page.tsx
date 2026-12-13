@@ -6,23 +6,33 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/AuthCard";
 import { Alert, Button, TextField } from "@/components/ui";
 import { errorMessage } from "@/lib/api";
-import { NotMerchantError, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
+
+/** Only same-site paths: "/\evil.com" or "//evil.com" would leave the portal. */
+function safeRedirect(next: string | null) {
+  if (!next || !next.startsWith("/") || typeof window === "undefined") return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin ? url.pathname + url.search : "/";
+  } catch {
+    return "/";
+  }
+}
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { login, session, ready } = useAuth();
+  const { login, authenticated, ready } = useAuth();
   const [email, setEmail] = useState(params.get("email") || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const next = params.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext = safeRedirect(params.get("next"));
 
   useEffect(() => {
-    if (ready && session) router.replace(safeNext);
-  }, [ready, session, router, safeNext]);
+    if (ready && authenticated) router.replace(safeNext);
+  }, [ready, authenticated, router, safeNext]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -32,7 +42,7 @@ function LoginForm() {
       await login(email, password);
       router.replace(safeNext);
     } catch (err) {
-      setError(err instanceof NotMerchantError ? err.message : errorMessage(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

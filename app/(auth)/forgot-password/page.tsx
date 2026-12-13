@@ -19,7 +19,7 @@ function ForgotForm() {
     setError(null);
     setBusy(true);
     try {
-      await api("/auth/forgot-password", { method: "POST", body: { email: email.trim() }, anonymous: true });
+      await api("/auth/forgot-password", { method: "POST", body: { email: email.trim() } });
       router.push(`/reset-password?email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       setError(errorMessage(err));

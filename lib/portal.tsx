@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ApiError, api, errorMessage, setSession } from "./api";
+import { ApiError, api, errorMessage, setAuthenticated } from "./api";
 import type { Account, Mode } from "./types";
 
 const MODE_KEY = "riderr_portal_mode";
@@ -51,16 +51,25 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       setAccount(r.account);
       setAccountError(null);
     } else if ("error" in r) setAccountError(r.error);
-    else setSession(null);
+    else setAuthenticated(false);
   }, []);
 
   const reloadAccount = useCallback(async () => apply(await fetchAccount()), [apply]);
 
   useEffect(() => {
     let cancelled = false;
+    let fetchedAt = Date.now();
     fetchAccount().then((r) => !cancelled && apply(r));
+    // Back on the tab after a while (e.g. after reading the approval email): refresh.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - fetchedAt < 60_000) return;
+      fetchedAt = Date.now();
+      fetchAccount().then((r) => !cancelled && apply(r));
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [apply]);
 

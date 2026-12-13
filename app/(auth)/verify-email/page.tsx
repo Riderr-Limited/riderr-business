@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { AuthCard } from "@/components/AuthCard";
 import { Alert, Button, TextField } from "@/components/ui";
-import { api, errorMessage, getSession } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 function VerifyForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const { authenticated } = useAuth();
   const [email, setEmail] = useState(params.get("email") || "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,9 +26,9 @@ function VerifyForm() {
     setError(null);
     setBusy(true);
     try {
-      await api("/auth/verify-email", { method: "POST", body: { email: email.trim(), token: code.trim() }, anonymous: true });
+      await api("/auth/verify-email", { method: "POST", body: { email: email.trim(), token: code.trim() } });
       // Already logged in (came from the portal): go back to it. Otherwise log in.
-      if (getSession()) router.replace("/?verified=1");
+      if (authenticated) router.replace("/?verified=1");
       else router.replace(`/login?verified=1&email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -44,7 +46,7 @@ function VerifyForm() {
     }
     setResending(true);
     try {
-      await api("/auth/resend-verification", { method: "POST", body: { email: email.trim() }, anonymous: true });
+      await api("/auth/resend-verification", { method: "POST", body: { email: email.trim() } });
       setNotice("A new code is on its way. Check your inbox and spam folder.");
     } catch (err) {
       setError(errorMessage(err));

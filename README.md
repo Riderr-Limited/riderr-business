@@ -14,22 +14,25 @@ npm run dev                  # http://localhost:3001
 
 | Variable | What it's for |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | The Riderr API, including `/api`. Defaults to `https://riderr-backend.onrender.com/api` |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Maps JavaScript and Places APIs, for the map pickers. Without it, merchants type coordinates instead |
+| `RIDERR_API_URL` | The Riderr backend, e.g. `https://riderr-backend.onrender.com` (`/api` is added if missing). Server-side only. That address is the default |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Maps JavaScript and Places APIs, for the map pickers. Without it, merchants type coordinates instead. Restrict it to the portal's domain |
 | `NEXT_PUBLIC_MERCHANT_DOCS_URL` | Where merchants read MERCHANT_API.md. The sidebar "Docs" link is hidden when it's empty |
 
-The backend must list the portal's address in `DEVELOPER_PORTAL_URL` (e.g. `https://developers.riderr.ng`, or `http://localhost:3001` locally), or the browser blocks its requests (CORS).
+Run it as a Node server (`npm run build && npm start`, or a host such as Vercel). It can't be exported as static files, because the `/api` proxy and `proxy.ts` run on the server. It must be served over HTTPS in production: the session cookies are `Secure`.
 
 Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`.
 
 ## How it's built
 
-Next.js 16 (App Router), React 19 and Tailwind 4, with the same brand colours as the Riderr website. All pages render in the browser and call the API directly with the merchant's access token.
+Next.js 16 (App Router), React 19 and Tailwind 4, with the same brand colours as the Riderr website.
 
 | Path | What's there |
 |---|---|
-| `lib/api.ts` | API client: `{ success, data }` envelopes, `ApiError` with `code`, refreshes the access token once on a 401 |
-| `lib/auth.tsx` | Log in and out. Refuses non-merchant accounts |
+| `app/api/[...path]/route.ts` | Same-origin proxy to the Riderr API (see Security) |
+| `app/api/session/` | Whether there's a session (yes or no), and ending one |
+| `proxy.ts` | Per-request CSP nonce, and redirects on the session cookie before any page renders |
+| `lib/api.ts` | Browser API client: `{ success, data }` envelopes, `ApiError` with `code`, shared and cached GETs |
+| `lib/auth.tsx` | Log in and out |
 | `lib/portal.tsx` | The merchant account (`GET /merchant/account`) and the test/live switch, shared by every screen |
 | `lib/useApi.ts` | Loads lists and pages, with page numbers that reset when filters change |
 | `components/ui.tsx` | Buttons, fields, dialogs, and the show-once secret dialog for keys and webhook secrets |
@@ -38,3 +41,18 @@ Next.js 16 (App Router), React 19 and Tailwind 4, with the same brand colours as
 | `app/(portal)/` | Home checklist, API keys, pickup locations, webhooks and event log, deliveries, fee calculator, billing, business details |
 
 The test/live switch is in the header and saved in the browser. Screens that show data add `?mode=` to their requests.
+
+## Security
+
+- **Tokens never reach page scripts.** The browser calls the portal's own `/api/...`. The proxy keeps the merchant's Riderr access and refresh tokens in `httpOnly`, `Secure`, `SameSite=Strict` cookies (`__Host-` prefixed in production), adds the token to each request, and refreshes it on the server. Logging in and verifying an email return no tokens, and the login answer is trimmed to a few user fields.
+- **Only the portal's endpoints.** The proxy forwards an allowlist of methods and paths (`ALLOWED` in the route). Add a line there when the portal starts calling a new endpoint, or it gets a 404.
+- **Cross-site requests are refused.** Writes must come from the portal's own origin (`Origin` / `Sec-Fetch-Site`), on top of `SameSite=Strict` cookies.
+- **Content-Security-Policy** with a fresh nonce for every page: only Next's own scripts and the Google Maps loader run. Pages can't be framed. HSTS, `nosniff`, a referrer policy and a permissions policy are set on everything (`next.config.ts`).
+- **Refresh tokens rotate**, so requests that need a refresh at the same time share one call. If the backend refuses the refresh, the browser retries once, then ends the session.
+- **Rate limits:** the proxy passes the visitor's IP to the backend (`X-Forwarded-For`), whose sign-up limit is per IP. Behind a host that sets `X-Forwarded-For` (Vercel, most load balancers), this is the real visitor.
+- **Not indexed:** `robots.txt`, `X-Robots-Tag` and a meta tag keep the portal out of search engines.
+
+## Caching
+
+- **API answers** (`/api/*`) are `private, no-store`: they hold secrets and per-merchant data, so no browser or shared cache keeps them. **Pages** are rendered per request (each needs its own nonce) and are `no-store` too. Next serves `/_next/static` files with long-lived immutable caching.
+- **In the browser**, lists keep their last answer in memory: going back to a page shows it straight away while it refreshes. Identical requests in flight share one call, a change (e.g. adding a location) clears that area's cached lists, data refreshes when the tab comes back after 30 seconds, and everything is forgotten on logout.

@@ -41,7 +41,7 @@ export default function SignupPage() {
     try {
       const body: Record<string, string> = {};
       for (const [k, v] of Object.entries(form)) if (v.trim()) body[k] = k === "password" ? v : v.trim();
-      await api("/merchant/signup", { method: "POST", body, anonymous: true });
+      await api("/merchant/signup", { method: "POST", body });
       router.push(`/verify-email?email=${encodeURIComponent(form.email.trim())}&sent=1`);
     } catch (err) {
       setError({ message: errorMessage(err), code: err instanceof ApiError ? err.code : null });

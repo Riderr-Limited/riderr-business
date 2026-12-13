@@ -8,14 +8,14 @@ import { useAuth } from "@/lib/auth";
 import { PortalProvider } from "@/lib/portal";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
-  const { ready, session } = useAuth();
+  const { ready, authenticated } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const hadSession = useRef(false);
 
   useEffect(() => {
     if (!ready) return;
-    if (session) {
+    if (authenticated) {
       hadSession.current = true;
       return;
     }
@@ -24,9 +24,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     // The session ended while using the portal (refresh token expired, or not a merchant).
     if (hadSession.current) qs.set("expired", "1");
     router.replace(`/login${qs.size ? `?${qs}` : ""}`);
-  }, [ready, session, router, pathname]);
+  }, [ready, authenticated, router, pathname]);
 
-  if (!ready || !session) return <Loading />;
+  if (!ready || !authenticated) return <Loading />;
 
   return (
     <PortalProvider>

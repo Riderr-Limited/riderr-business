@@ -24,7 +24,7 @@ function ResetForm() {
     if (password !== confirm) return setError("The two passwords don't match.");
     setBusy(true);
     try {
-      await api("/auth/reset-password", { method: "POST", body: { email: email.trim(), otp: otp.trim(), newPassword: password }, anonymous: true });
+      await api("/auth/reset-password", { method: "POST", body: { email: email.trim(), otp: otp.trim(), newPassword: password } });
       router.replace(`/login?reset=1&email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       setError(errorMessage(err));
